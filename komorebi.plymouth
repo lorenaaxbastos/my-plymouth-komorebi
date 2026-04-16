@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=komorebi
+Description=Animated theme part of the Project Komorebi: Introspection Unit
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/komorebi
+ScriptFile=/usr/share/plymouth/themes/komorebi/komorebi.script

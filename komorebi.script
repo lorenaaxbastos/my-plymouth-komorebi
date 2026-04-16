@@ -1,0 +1,174 @@
+// CONFIGURAÇÕES DA TELA E ESTADOS
+screen_width = Window.GetWidth();
+screen_height = Window.GetHeight();
+
+status = "normal"; 
+teve_senha = 0; 
+
+
+modo = Plymouth.GetMode(); 
+
+
+opacidade_fundo = 0;
+ui_opacity = 0; 
+
+// CARREGAR A ANIMAÇÃO
+for (i = 0; i < 24; i = i + 1) {
+    bg_image[i] = Image("frame_" + i + ".png").Scale(screen_width, screen_height);
+}
+bg_sprite = Sprite();
+bg_sprite.SetZ(-100);
+bg_sprite.SetOpacity(0); 
+
+
+frame_atual = 0;
+atraso = 0;
+fun refresh_callback () {
+    
+    if (modo == "shutdown" || modo == "reboot") {
+        return;
+    }
+
+    
+    if (opacidade_fundo < 1) {
+        opacidade_fundo = opacidade_fundo + 0.02;
+        bg_sprite.SetOpacity(opacidade_fundo);
+    }
+
+    
+    if (ui_opacity < 1) {
+        ui_opacity = ui_opacity + 0.08;
+        if (ui_opacity > 1) ui_opacity = 1; 
+    }
+
+    
+    if (status == "password") {
+        box_sprite.SetOpacity(ui_opacity);
+        text_sprite.SetOpacity(ui_opacity);
+        
+        bar_bg_sprite.SetOpacity(0);
+        bar_fg_sprite.SetOpacity(0);
+        loading_txt_sprite.SetOpacity(0);
+    } else {
+        if (teve_senha == 1) {
+            
+            bar_bg_sprite.SetOpacity(ui_opacity);
+            bar_fg_sprite.SetOpacity(ui_opacity);
+            loading_txt_sprite.SetOpacity(ui_opacity);
+        }
+    }
+
+    
+    atraso = atraso + 1;
+    if (atraso >= 2) { 
+        atraso = 0;
+        bg_sprite.SetImage(bg_image[frame_atual]);
+        frame_atual = frame_atual + 1;
+        if (frame_atual >= 24) {
+            frame_atual = 0;
+        }
+    }
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+// SETUP DA BARRA DE PROGRESSO
+escala = 0.5; 
+
+bar_bg_orig = Image("bar.png");
+bar_bg_img = bar_bg_orig.Scale(bar_bg_orig.GetWidth() * escala, bar_bg_orig.GetHeight() * escala);
+
+bar_fg_orig = Image("bar_full.png");
+bar_fg_img = bar_fg_orig.Scale(bar_fg_orig.GetWidth() * escala, bar_fg_orig.GetHeight() * escala);
+
+loading_txt_orig = Image("text_loading.png");
+loading_txt_img = loading_txt_orig.Scale(loading_txt_orig.GetWidth() * escala, loading_txt_orig.GetHeight() * escala);
+
+bar_bg_sprite = Sprite(bar_bg_img);
+bar_fg_sprite = Sprite();
+loading_txt_sprite = Sprite(loading_txt_img);
+
+
+bar_bg_sprite.SetOpacity(0);
+bar_fg_sprite.SetOpacity(0);
+loading_txt_sprite.SetOpacity(0);
+
+
+loading_x = 20; 
+bar_x = Math.Int(loading_x + loading_txt_img.GetWidth() + 20); 
+bar_y = Math.Int(screen_height * 0.95);
+loading_y = Math.Int(bar_y + (bar_bg_img.GetHeight() / 2) - (loading_txt_img.GetHeight() / 2));
+
+bar_bg_sprite.SetPosition(bar_x, bar_y, 10);
+bar_fg_sprite.SetPosition(bar_x, bar_y, 11);
+loading_txt_sprite.SetPosition(loading_x, loading_y, 10);
+
+fun progress_callback (duration, progress) {
+    
+    if (modo == "shutdown" || modo == "reboot" || status == "password" || teve_senha == 0) {
+        return;
+    }
+
+    if (progress < 0) progress = 0;
+    if (progress > 1) progress = 1;
+    largura = Math.Int(bar_fg_img.GetWidth() * progress);
+    
+    if (largura > 0) {
+        bar_fg_sprite.SetImage(bar_fg_img.Crop(0, 0, largura, bar_fg_img.GetHeight()));
+    }
+}
+Plymouth.SetBootProgressFunction(progress_callback);
+
+// SETUP DA TELA DE SENHA
+box_orig = Image("password_field.png");
+proporcao = 320 / box_orig.GetWidth();
+box_img = box_orig.Scale(320, Math.Int(box_orig.GetHeight() * proporcao));
+
+box_sprite = Sprite();
+text_sprite = Sprite();
+
+box_x = 350;
+box_y = Math.Int(screen_height / 2 - box_img.GetHeight() / 2);
+
+fun display_password_callback (prompt, bullets) {
+    if (status != "password") {
+        status = "password";
+        teve_senha = 1;
+        ui_opacity = 0; 
+    }
+
+    box_sprite.SetImage(box_img);
+    box_sprite.SetPosition(box_x, box_y, 20);
+
+    if (bullets == 0) {
+        txt_img = Image.Text("SENHA", 0, 0, 0, 0.5, "Monospace 14");
+        texto_x = Math.Int(box_x + (box_img.GetWidth() / 2) - (txt_img.GetWidth() / 2));
+        texto_y = Math.Int(box_y + (box_img.GetHeight() / 2) - (txt_img.GetHeight() / 2)) + 17;
+    } else {
+        bullet_str = "";
+        for (i = 0; i < bullets; i = i + 1) bullet_str = bullet_str + "*";
+        
+        txt_img_completa = Image.Text(bullet_str, 0, 0, 0, 1, "Monospace 18");
+        
+        if (txt_img_completa.GetWidth() > 270) {
+            txt_img = txt_img_completa.Crop(txt_img_completa.GetWidth() - 270, 0, 270, txt_img_completa.GetHeight());
+        } else {
+            txt_img = txt_img_completa;
+        }
+
+        texto_x = box_x + 25; 
+        texto_y = Math.Int(box_y + (box_img.GetHeight() / 2) - (txt_img.GetHeight() / 2)) + 23; 
+    }
+    
+    text_sprite.SetImage(txt_img);
+    text_sprite.SetPosition(texto_x, texto_y, 30);
+}
+
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+// TRANSIÇÃO PÓS-SENHA
+Plymouth.SetDisplayNormalFunction(fun () {
+    status = "normal";
+    ui_opacity = 0; 
+    box_sprite.SetOpacity(0);
+    text_sprite.SetOpacity(0);
+});
